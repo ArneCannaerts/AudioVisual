@@ -1,6 +1,9 @@
 #include "audio/AudioCapture.h"
+#include "settings/AppSettings.h"
 #include "ui/MainWindow.h"
 
+#include <QDir>
+#include <QFile>
 #include <QProgressBar>
 #include <QStandardPaths>
 #include <QtTest>
@@ -14,6 +17,8 @@ namespace wavelab {
     private slots:
         void initTestCase();
         void lateSamplesDoNotMoveLevelBar();
+        void badSettingsLineKeepsOtherSettings();
+        void unreadableSettingsAreNotOverwritten();
     };
 
     void MainWindowTest::initTestCase()
@@ -37,6 +42,43 @@ namespace wavelab {
         QCoreApplication::processEvents();
 
         QVERIFY2(levelBar->value() <= 0, qPrintable(QString::number(levelBar->value())));
+    }
+
+    // Ticket #6: één foute regel in settings.ini wiste bij het afsluiten ook alle andere instellingen
+    void MainWindowTest::badSettingsLineKeepsOtherSettings()
+    {
+        const QDir folder(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+        QVERIFY(folder.mkpath("."));
+        const QString path = folder.filePath("settings.ini");
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+        file.write("effect=Radial\nwidth=breed\nspotifyClientId=mijn-id\ntheme=Eigen\n"
+                   "customTheme=#101010,#202020,#303030,#404040,Eigen\n");
+        file.close();
+
+        {
+            MainWindow window;
+            window.close();  // bewaart de instellingen
+        }
+
+        const AppSettings saved = AppSettings::load(path.toStdWString());
+        QFile::remove(path);
+        QCOMPARE(saved.effectName(), std::string("Radial"));
+        QCOMPARE(saved.spotifyClientId(), std::string("mijn-id"));
+        QCOMPARE(saved.themeName(), std::string("Eigen"));
+        QCOMPARE(saved.customThemes().size(), std::size_t(1));
+    }
+
+    void MainWindowTest::unreadableSettingsAreNotOverwritten()
+    {
+        const QDir folder(QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation));
+        QVERIFY(folder.mkpath("settings.ini"));  // een map: bestaat wel, maar is niet te lezen
+        {
+            MainWindow window;
+            window.close();
+        }
+        QVERIFY(!folder.exists("settings.ini.tmp"));  // er is niet geprobeerd om te bewaren
+        QVERIFY(folder.rmdir("settings.ini"));
     }
 
 }

@@ -177,6 +177,8 @@ vaste helderheid. Zo blijven de balken en de tekst op elke cover leesbaar.
 
 **Vereiste 54: 54.solve bug ticket (with pull request or commit message issue link and issue branch)**
 
+**Ticket 4**
+
 - Ticket: [Volumemeter blijft staan na "Stop capture"](https://github.com/DriesWillekens/AudioVisual/issues/4),
   gemeld door Matteo757
 - Branch: `fix/4-volume-meter`
@@ -184,6 +186,18 @@ vaste helderheid. Zo blijven de balken en de tekst op elke cover leesbaar.
 Na **Stop capture** bleef de volumemeter soms gevuld. Er zaten dan nog samples van de audiothread in de
 wachtrij, die de meter opnieuw omhoog zetten nadat hij op 0 was gezet. `MainWindow::onSamples()` negeert
 nu samples als de capture niet meer loopt. `MainWindowTest` speelt dit na: zonder de oplossing faalt de test.
+
+**Ticket 6**
+
+- Ticket: [One invalid line in settings.ini discards all settings, and the next save overwrites the file](https://github.com/DriesWillekens/AudioVisual/issues/6),
+  gemeld door ArneCannaerts
+- Branch: `fix/6-settings-loss`
+
+Eén foute regel in `settings.ini` wiste alle instellingen, ook eigen thema's en de Client ID. Nu slaat
+`AppSettings::load()` enkel de foute regel over. `save()` schrijft eerst naar een tijdelijk bestand en
+vervangt dan pas het echte, zodat een crash het vorige bestand niet beschadigt. Een te groot venster wordt
+begrensd in plaats van het bewaren te blokkeren. Is het bestand niet leesbaar, dan overschrijft WaveLab
+het niet. `AppSettingsTest` en `MainWindowTest` controleren dit.
 
 **Vereiste 55: 55.report a bug ticket on another project**
 

@@ -66,6 +66,7 @@ namespace wavelab {
         QComboBox *m_effectBox;
         EffectFactory m_effects;
         AppSettings m_settings;
+        bool m_settingsReadable = true;  // false: het bestand met rust laten
         QThread m_analysisThread;
         float m_level = 0.0f;
     };
