@@ -101,8 +101,8 @@ C:\Qt\6.12.0\mingw_64\bin\windeployqt.exe .\build\AudioVisual.exe
 
 ## Unit tests
 
-De tests controleren de FFT, de frequentiebanden, de ringbuffer, het mengen van kleuren, de thema's
-(ook de kleuren uit een cover en de leesbaarheid van de tekst), het lezen en schrijven van de
+De tests controleren de FFT, de frequentiebanden, de ringbuffer, het mengen van kleuren, de volumemeter,
+de thema's (ook de kleuren uit een cover en de leesbaarheid van de tekst), het lezen en schrijven van de
 instellingen en de koppeling met Spotify. Die laatste gebruikt een nagemaakte server,
 dus je hebt er geen Spotify-account of internet voor nodig.
 Ze worden samen met het programma gebouwd. Voer ze uit na stap 3b, in hetzelfde PowerShell-venster:
@@ -174,6 +174,16 @@ aanwezig zijn, waarbij felle pixels zwaarder wegen dan zwart en wit, en maakt da
 vaste helderheid. Zo blijven de balken en de tekst op elke cover leesbaar.
 
 ## Bugtickets
+
+**Vereiste 54: 54.solve bug ticket (with pull request or commit message issue link and issue branch)**
+
+- Ticket: [Volumemeter blijft staan na "Stop capture"](https://github.com/DriesWillekens/AudioVisual/issues/4),
+  gemeld door Matteo757
+- Branch: `fix/4-volume-meter`
+
+Na **Stop capture** bleef de volumemeter soms gevuld. Er zaten dan nog samples van de audiothread in de
+wachtrij, die de meter opnieuw omhoog zetten nadat hij op 0 was gezet. `MainWindow::onSamples()` negeert
+nu samples als de capture niet meer loopt. `MainWindowTest` speelt dit na: zonder de oplossing faalt de test.
 
 **Vereiste 55: 55.report a bug ticket on another project**
 

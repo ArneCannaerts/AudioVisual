@@ -64,6 +64,7 @@ namespace wavelab {
         onEffectChanged(m_effectBox->currentText());
         applyTheme(m_themeControls->activeTheme());
 
+        m_levelBar->setObjectName("levelBar");
         m_levelBar->setRange(0,100);
         m_levelBar->setTextVisible(false);
 
@@ -209,7 +210,9 @@ namespace wavelab {
     }
 
     void MainWindow::onSamples(const QList<float> &samples){
-        if (samples.isEmpty())
+        // De samples komen via de wachtrij van de audiothread. Na "Stop capture" kunnen er nog enkele
+        // aankomen; die mogen de meter niet opnieuw omhoog zetten (ticket #4).
+        if (samples.isEmpty() || !m_capture->isRunning())
             return;
 
         // RMS-niveau omzetten naar dB en schalen van -60..0 dB naar 0..100
