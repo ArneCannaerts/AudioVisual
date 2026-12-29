@@ -31,6 +31,11 @@ namespace wavelab {
         std::uint8_t green() const { return m_g; }
         std::uint8_t blue() const { return m_b; }
 
+        bool operator==(const Color &other) const
+        {
+            return m_r == other.m_r && m_g == other.m_g && m_b == other.m_b;
+        }
+
         // Vereiste 35: 35.useful friend function or class
         // mix() behandelt twee kleuren gelijkwaardig en is daarom geen member van één van beide:
         // mix(low, high, t) leest natuurlijker dan low.mix(high, t). Als friend mag de functie de

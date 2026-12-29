@@ -19,12 +19,22 @@ namespace wavelab {
     {
         makeCurrent();
         m_effect = std::move(effect);
+        if (m_effect)
+            m_effect->setTheme(m_theme);
         // Bestaat de context al, initialiseer dan meteen; anders gebeurt dat in initializeGL()
         if (m_glReady && m_effect) {
             m_effect->initialize();
             m_effect->resize(width(), height());
         }
         doneCurrent();
+        update();
+    }
+
+    void VisualizerWidget::setTheme(const Theme &theme)
+    {
+        m_theme = theme;
+        if (m_effect)
+            m_effect->setTheme(theme);
         update();
     }
 
@@ -37,7 +47,6 @@ namespace wavelab {
     void VisualizerWidget::initializeGL()
     {
         initializeOpenGLFunctions();
-        glClearColor(0.05f, 0.05f, 0.1f, 1.0f);
         m_glReady = true;
         if (m_effect)
             m_effect->initialize();
@@ -52,6 +61,9 @@ namespace wavelab {
 
     void VisualizerWidget::paintGL()
     {
+        const Color &background = m_theme.background;
+        glClearColor(background.red() / 255.0f, background.green() / 255.0f,
+                     background.blue() / 255.0f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT);
         // Vereiste 5: 5.useful and correct polymorphism (explain why)
         // m_effect is een unique_ptr<Effect>; welk effect erachter zit (BarsEffect of RadialEffect)

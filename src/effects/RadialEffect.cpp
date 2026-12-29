@@ -35,7 +35,7 @@ namespace wavelab {
             return;
 
         const float pi = std::acos(-1.0f);
-        const Palette &colors = palette();
+        const Theme &colors = theme();
 
         // 1. Middelste schijf, straal volgt de gemiddelde bas
         float bass = 0.0f;

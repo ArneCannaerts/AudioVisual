@@ -52,6 +52,12 @@ namespace wavelab {
         AppSettings settings;
         settings.setEffectName("Radial");
         settings.setWindowSize(1280, 720);
+        settings.setSpotifyClientId("0123456789abcdef");
+        const std::vector<Theme> themes{{"Mijn, thema = \u00e9\u00e9n", Color(1, 2, 3), Color(0xFFFFFF),
+                                         Color(0x00FF7F), Color(0)}};
+        settings.setCustomThemes(themes);
+        settings.setThemeName(themes.front().name);
+        settings.setFollowCover(true);
         const std::filesystem::path file = path("submap") / "settings.ini";  // map bestaat nog niet
         settings.save(file);
 
@@ -59,6 +65,10 @@ namespace wavelab {
         QCOMPARE(loaded.effectName(), std::string("Radial"));
         QCOMPARE(loaded.windowWidth(), 1280);
         QCOMPARE(loaded.windowHeight(), 720);
+        QCOMPARE(loaded.spotifyClientId(), std::string("0123456789abcdef"));
+        QVERIFY(loaded.customThemes() == themes);
+        QCOMPARE(loaded.themeName(), themes.front().name);
+        QVERIFY(loaded.followCover());
     }
 
     void AppSettingsTest::corruptFileThrows_data()
@@ -68,6 +78,8 @@ namespace wavelab {
         QTest::newRow("geen getal") << "width=breed";
         QTest::newRow("tekst na getal") << "width=600abc";
         QTest::newRow("getal te groot voor int") << "width=99999999999999";
+        QTest::newRow("thema zonder naam") << "customTheme=#000000,#000000,#000000,#000000,";
+        QTest::newRow("thema met foute kleur") << "customTheme=#00000g,#000000,#000000,#000000,X";
         QTest::newRow("venster te klein") << "width=5";
     }
 

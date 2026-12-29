@@ -87,12 +87,9 @@ namespace wavelab {
         m_program.release();
     }
 
-    const GeometryEffect::Palette &GeometryEffect::palette()
+    void GeometryEffect::setTheme(const Theme &theme)
     {
-        static const Palette palette{Color(0x1A338C),   // donkerblauw
-                                     Color(0x1ABFD9),   // cyaan
-                                     Color(0xF24099)};  // magenta
-        return palette;
+        m_theme = theme;
     }
 
     void GeometryEffect::addVertex(float x, float y, const Color &color)

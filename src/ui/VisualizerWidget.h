@@ -14,6 +14,7 @@ namespace wavelab {
         explicit VisualizerWidget(QWidget *parent = nullptr);
         ~VisualizerWidget() override;
         void setEffect(std::unique_ptr<Effect> effect);
+        void setTheme(const Theme &theme);
 
     public slots:
         void setBands(const QList<float> &bands);
@@ -25,6 +26,7 @@ namespace wavelab {
 
     private:
         std::unique_ptr<Effect> m_effect;
+        Theme m_theme = Theme::presets().front();
         QList<float> m_bands;
         bool m_glReady = false;
     };

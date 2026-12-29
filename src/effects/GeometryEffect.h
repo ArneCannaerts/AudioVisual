@@ -23,24 +23,17 @@ namespace wavelab {
     public:
         void initialize() override;
         void resize(int width, int height) override;
+        void setTheme(const Theme &theme) override;
         void render(const QList<float> &bands) override;
 
     protected:
-        // Het kleurenschema dat alle effecten delen
-        struct Palette
-        {
-            Color base;  // onderkant van een balk of spaak
-            Color low;   // top bij een stille band
-            Color high;  // top bij een luide band
-        };
-        static const Palette &palette();
-
         virtual void buildGeometry(const QList<float> &bands) = 0;
 
         // Hulpfuncties voor subklassen (coördinaten in OpenGL-ruimte, -1..1)
         void addVertex(float x, float y, const Color &color);
         void addQuad(float x0, float y0, float x1, float y1, const Color &bottom, const Color &top);
 
+        const Theme &theme() const { return m_theme; }
         float aspect() const { return m_aspect; }  // breedte / hoogte
 
     private:
@@ -56,6 +49,7 @@ namespace wavelab {
         QOpenGLBuffer m_vbo{QOpenGLBuffer::VertexBuffer};
         QOpenGLVertexArrayObject m_vao;
         std::vector<Vertex> m_vertices;
+        Theme m_theme = Theme::presets().front();
         float m_aspect = 1.0f;
         bool m_ready = false;
     };
