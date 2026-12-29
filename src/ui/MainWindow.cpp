@@ -1,18 +1,27 @@
 #include "ui/MainWindow.h"
+#include "ui/NowPlayingWidget.h"
+#include "ui/ThemeControls.h"
+#include "ui/ThemePalette.h"
 #include "ui/VisualizerWidget.h"
 #include "audio/LoopbackCapture.h"
 #include "dsp/SpectrumAnalyzer.h"
+#include "spotify/SpotifyClient.h"
 
+#include <QApplication>
 #include <QCloseEvent>
 #include <QComboBox>
 #include <QDebug>
+#include <QDesktopServices>
 #include <QHBoxLayout>
+#include <QIcon>
+#include <QInputDialog>
 #include <QLabel>
 #include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QStatusBar>
+#include <QStyleHints>
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
@@ -35,16 +44,21 @@ namespace wavelab {
     MainWindow::MainWindow(QWidget *parent)
         : QMainWindow(parent), m_visualizer(new VisualizerWidget(this)),
           m_capture(new LoopbackCapture(this)), m_analyzer(new SpectrumAnalyzer(2048, 32)),
+          m_spotify(new SpotifyClient(this)), m_nowPlaying(new NowPlayingWidget(this)),
+          m_themeControls(new ThemeControls(this)),
           m_levelBar(new QProgressBar(this)),
           m_toggleButton(new QPushButton("Start capture", this)),
           m_effectBox(new QComboBox(this))
     {
         setWindowTitle("WaveLab");
-        setMinimumSize(300, 300);
+        setWindowIcon(QIcon(":/wavelab.ico"));
+        setMinimumSize(480, 360);
+        QApplication::setStyle("Fusion");  // de Windows-stijl negeert een deel van de themakleuren
 
         m_effectBox->addItems(m_effects.names());
         loadSettings();
         onEffectChanged(m_effectBox->currentText());
+        applyTheme(m_themeControls->activeTheme());
 
         m_levelBar->setRange(0,100);
         m_levelBar->setTextVisible(false);
@@ -53,12 +67,14 @@ namespace wavelab {
         auto *layout = new QVBoxLayout(central);
         layout->addWidget(m_visualizer, 1);
         layout->addWidget(m_levelBar);
+        layout->addWidget(m_nowPlaying);
         auto *controls = new QHBoxLayout;
         controls->addWidget(new QLabel("Effect:", this));
         controls->addWidget(m_effectBox);
         controls->addStretch(1);
         controls->addWidget(m_toggleButton);
         layout->addLayout(controls);
+        layout->addWidget(m_themeControls);
         setCentralWidget(central);
 
         connect(m_toggleButton, &QPushButton::clicked, this, &MainWindow::toggleCapture);
@@ -67,6 +83,26 @@ namespace wavelab {
         connect(m_capture, &AudioCapture::errorOccurred, this, &MainWindow::onCaptureError);
         connect(m_capture, &AudioCapture::samplesReady, m_analyzer, &SpectrumAnalyzer::addSamples);
         connect(m_analyzer, &SpectrumAnalyzer::bandsReady, m_visualizer, &VisualizerWidget::setBands);
+
+        connect(m_nowPlaying, &NowPlayingWidget::connectClicked, this, &MainWindow::connectSpotify);
+        connect(m_nowPlaying, &NowPlayingWidget::disconnectClicked, m_spotify, &SpotifyClient::logout);
+        connect(m_nowPlaying, &NowPlayingWidget::playClicked, m_spotify, &SpotifyClient::play);
+        connect(m_nowPlaying, &NowPlayingWidget::pauseClicked, m_spotify, &SpotifyClient::pause);
+        connect(m_nowPlaying, &NowPlayingWidget::nextClicked, m_spotify, &SpotifyClient::next);
+        connect(m_nowPlaying, &NowPlayingWidget::previousClicked, m_spotify, &SpotifyClient::previous);
+        connect(m_spotify, &SpotifyClient::browserRequested, this,
+                [](const QUrl &url) { QDesktopServices::openUrl(url); });
+        connect(m_spotify, &SpotifyClient::loggedOut, m_nowPlaying, &NowPlayingWidget::showDisconnected);
+        connect(m_spotify, &SpotifyClient::playbackChanged, m_nowPlaying, &NowPlayingWidget::showPlayback);
+        connect(m_spotify, &SpotifyClient::coverChanged, m_nowPlaying, &NowPlayingWidget::setCover);
+        connect(m_spotify, &SpotifyClient::errorOccurred, this,
+                [this](const QString &message) { statusBar()->showMessage(message, 15000); });
+
+        connect(m_themeControls, &ThemeControls::themeChanged, this, &MainWindow::applyTheme);
+        connect(m_themeControls, &ThemeControls::customThemesChanged, this, &MainWindow::saveSettings);
+        connect(m_spotify, &SpotifyClient::playbackChanged, this, &MainWindow::onPlaybackChanged);
+        connect(m_spotify, &SpotifyClient::coverChanged, m_themeControls, &ThemeControls::setCover);
+        connect(m_spotify, &SpotifyClient::loggedOut, m_themeControls, &ThemeControls::clearCover);
 
         // Vereiste 50: 50.useful usage of threads
         // De FFT-analyse draait in een eigen thread, zodat het rekenwerk (~94 FFT's per seconde) de
@@ -119,6 +155,7 @@ namespace wavelab {
         const int index = m_effectBox->findText(QString::fromStdString(effectName));
         if (index >= 0)
             m_effectBox->setCurrentIndex(index);
+        m_themeControls->restore(m_settings);
     }
 
     void MainWindow::saveSettings()
@@ -129,6 +166,7 @@ namespace wavelab {
             AppSettings updated(m_settings);
             updated.setEffectName(m_effectBox->currentText().toStdString());
             updated.setWindowSize(size.width(), size.height());
+            m_themeControls->store(updated);
             updated.save(settingsFile());
             m_settings = updated;
         } catch (const std::exception &error) {
@@ -176,6 +214,38 @@ namespace wavelab {
     void MainWindow::onEffectChanged(const QString &name){
         if (auto effect = m_effects.create(name))
             m_visualizer->setEffect(std::move(effect));
+    }
+
+    void MainWindow::applyTheme(const Theme &theme)
+    {
+        // Ook de titelbalk van Windows volgt: donker of licht
+        QGuiApplication::styleHints()->setColorScheme(
+            isDark(theme.background) ? Qt::ColorScheme::Dark : Qt::ColorScheme::Light);
+        QApplication::setPalette(makePalette(theme));
+        m_visualizer->setTheme(theme);
+    }
+
+    void MainWindow::onPlaybackChanged(const PlaybackState &state)
+    {
+        if (state.track.coverUrl().isEmpty())
+            m_themeControls->clearCover();
+    }
+
+    void MainWindow::connectSpotify()
+    {
+        // Altijd vragen, met de vorige waarde ingevuld: zo kan je een foute Client ID verbeteren
+        bool accepted = false;
+        const QString clientId =
+            QInputDialog::getText(this, "Verbind met Spotify",
+                                  "Client ID van je Spotify-app (zie README):", QLineEdit::Normal,
+                                  QString::fromStdString(m_settings.spotifyClientId()), &accepted)
+                .trimmed();
+        if (!accepted || clientId.isEmpty())
+            return;
+
+        m_settings.setSpotifyClientId(clientId.toStdString());
+        m_spotify->login(clientId);
+        m_nowPlaying->showConnecting();
     }
 
     void MainWindow::onCaptureError(const QString &message){

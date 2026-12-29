@@ -15,7 +15,7 @@ namespace wavelab {
 
     void BarsEffect::buildGeometry(const QList<float> &bands)
     {
-        const Palette &colors = palette();
+        const Theme &colors = theme();
         const int count = static_cast<int>(bands.size());
         if (count == 0)
             return;

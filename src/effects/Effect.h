@@ -1,6 +1,7 @@
 #pragma once
 #include <QList>
 #include <QString>
+#include "theme/Theme.h"
 
 namespace wavelab {
 
@@ -22,6 +23,7 @@ namespace wavelab {
         // bewaren. VisualizerWidget roept ze aan via een Effect-pointer en krijgt zo de juiste versie.
         virtual void initialize() {}
         virtual void resize(int width, int height) { (void)width; (void)height; }
+        virtual void setTheme(const Theme &theme) { (void)theme; }
         virtual void render(const QList<float> &bands) = 0;
     };
 }

@@ -14,6 +14,14 @@ target_include_directories(AudioVisual PRIVATE src third_party/miniaudio)
 target_link_libraries(AudioVisual PRIVATE
     Qt6::Widgets Qt6::OpenGLWidgets Qt6::Network Qt6::NetworkAuth)
 
+# Logo: ingebouwd voor het venster en als pictogram van de .exe (Windows leest dat uit een .rc-bestand)
+qt_add_resources(AudioVisual icons PREFIX "/" BASE resources FILES resources/wavelab.ico)
+if(WIN32)
+    file(CONFIGURE OUTPUT wavelab.rc
+        CONTENT "1 ICON \"${CMAKE_CURRENT_SOURCE_DIR}/resources/wavelab.ico\"\n")
+    target_sources(AudioVisual PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/wavelab.rc)
+endif()
+
 # Unit tests, uitvoeren met: ctest --test-dir build --output-on-failure
 enable_testing()
 
@@ -23,7 +31,8 @@ target_include_directories(SpectrumAnalyzerTest PRIVATE src)
 target_link_libraries(SpectrumAnalyzerTest PRIVATE Qt6::Test)
 add_test(NAME SpectrumAnalyzerTest COMMAND SpectrumAnalyzerTest)
 
-qt_add_executable(AppSettingsTest tests/AppSettingsTest.cpp src/settings/AppSettings.cpp)
+qt_add_executable(AppSettingsTest tests/AppSettingsTest.cpp
+    src/settings/AppSettings.cpp src/theme/Theme.cpp)
 target_include_directories(AppSettingsTest PRIVATE src)
 target_link_libraries(AppSettingsTest PRIVATE Qt6::Test)
 add_test(NAME AppSettingsTest COMMAND AppSettingsTest)
@@ -37,3 +46,16 @@ qt_add_executable(ColorTest tests/ColorTest.cpp)
 target_include_directories(ColorTest PRIVATE src)
 target_link_libraries(ColorTest PRIVATE Qt6::Test)
 add_test(NAME ColorTest COMMAND ColorTest)
+
+qt_add_executable(SpotifyClientTest tests/SpotifyClientTest.cpp
+    src/spotify/SpotifyClient.cpp src/spotify/SpotifyClient.h
+    src/spotify/PlaybackState.cpp src/spotify/Track.cpp)
+target_include_directories(SpotifyClientTest PRIVATE src)
+target_link_libraries(SpotifyClientTest PRIVATE Qt6::Gui Qt6::Network Qt6::NetworkAuth Qt6::Test)
+add_test(NAME SpotifyClientTest COMMAND SpotifyClientTest)
+
+qt_add_executable(ThemeTest tests/ThemeTest.cpp
+    src/theme/Theme.cpp src/theme/CoverTheme.cpp src/ui/ThemePalette.cpp)
+target_include_directories(ThemeTest PRIVATE src)
+target_link_libraries(ThemeTest PRIVATE Qt6::Gui Qt6::Test)
+add_test(NAME ThemeTest COMMAND ThemeTest)

@@ -1,5 +1,7 @@
 # WaveLab
 
+<img src="resources/wavelab.png" alt="Logo van WaveLab" width="96">
+
 WaveLab is een muziekvisualizer voor Windows, geschreven in C++17 met Qt 6 en OpenGL.
 Het programma vangt het geluid op dat via de standaard luidsprekers van Windows speelt
 (WASAPI-loopback), berekent met een FFT het frequentiespectrum en tekent dat live als
@@ -14,7 +16,11 @@ animatie. Je kiest tijdens het afspelen tussen verschillende effecten.
   - **Bars**: klassieke spectrumbalken
   - **Radial**: spaken rond een cirkel met een schijf die meepulseert met de bas
 - Volumemeter
-- Het gekozen effect en de venstergrootte worden bewaard voor de volgende keer
+- Koppeling met Spotify: cover, titel, artiest, album en voortgang van het nummer dat speelt,
+  met knoppen voor vorige, afspelen/pauzeren en volgende
+- Thema's voor de hele app: zes ingebouwde, zelf thema's maken met een live voorbeeld, of automatisch de
+  kleuren van de Spotify-cover overnemen
+- Het gekozen effect, het thema, de venstergrootte en de Spotify Client ID worden bewaard voor de volgende keer
 
 ## UML
 
@@ -95,8 +101,10 @@ C:\Qt\6.12.0\mingw_64\bin\windeployqt.exe .\build\AudioVisual.exe
 
 ## Unit tests
 
-De tests controleren de FFT, de frequentiebanden, de ringbuffer, het mengen van kleuren en het lezen
-en schrijven van de instellingen.
+De tests controleren de FFT, de frequentiebanden, de ringbuffer, het mengen van kleuren, de thema's
+(ook de kleuren uit een cover en de leesbaarheid van de tekst), het lezen en schrijven van de
+instellingen en de koppeling met Spotify. Die laatste gebruikt een nagemaakte server,
+dus je hebt er geen Spotify-account of internet voor nodig.
 Ze worden samen met het programma gebouwd. Voer ze uit na stap 3b, in hetzelfde PowerShell-venster:
 
 ```powershell
@@ -110,6 +118,32 @@ ctest --test-dir build --output-on-failure
 3. Kies een effect in de keuzelijst **Effect** (Bars of Radial). Dat kan ook tijdens de capture.
 4. Klik op **Stop capture** om te stoppen.
 
+### Thema's
+
+- Kies een thema in de keuzelijst **Thema**. Het venster en de effecten veranderen meteen mee.
+- Klik op **Maak thema...** om zelf een naam en vier kleuren te kiezen. Je ziet het resultaat al terwijl
+  je kiest. Staat er een eigen thema geselecteerd, dan pas je dat aan.
+- Vink **Kleur van cover** aan om bij elk nummer de kleuren van de cover te volgen. Daarvoor moet je
+  verbonden zijn met Spotify. Speelt er niets, dan zie je je gekozen thema.
+
+### Spotify verbinden
+
+Dit is optioneel: de visualisatie werkt ook zonder Spotify. Je hebt een **Client ID** nodig. Die maak je
+één keer aan. Spotify vraagt dat de eigenaar van de Client ID **Spotify Premium** heeft.
+
+1. Ga naar het [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), meld je aan en
+   klik op **Create app**.
+2. Vul een naam en beschrijving in en zet bij **Redirect URIs** exact dit adres:
+   `http://127.0.0.1:8888/callback`
+3. Vink **Web API** aan en bewaar. Kopieer daarna de **Client ID**. Het *client secret* heb je niet nodig.
+4. Klik in WaveLab op **Verbind met Spotify**, plak de Client ID en geef toestemming in je browser.
+5. Speel een nummer af op Spotify. Binnen 5 seconden verschijnt het onderaan. Klik op de titel om het
+   nummer in Spotify te openen. Met de knoppen ernaast ga je naar het vorige of volgende nummer, of
+   pauzeer je. Dat bedient het apparaat waarop Spotify speelt, ook als dat je gsm is.
+
+Wil iemand anders dezelfde Client ID gebruiken, voeg die persoon dan toe bij **User Management** in het
+dashboard (maximaal vijf).
+
 ### Problemen oplossen
 
 - **Niets beweegt:** controleer dat het Windows-volume en het volume van je muziekspeler niet op nul staan.
@@ -117,6 +151,27 @@ ctest --test-dir build --output-on-failure
   **standaard** afspeelapparaat speelt (luidsprekericoon in de taakbalk).
 - **Foutmelding bij het linken: `cannot open output file AudioVisual.exe: Permission denied`:**
   het programma draait nog. Sluit het eerst en bouw opnieuw.
+
+## Extra: koppeling met Spotify
+
+**Vereiste 60: 60.a nice extra that you think that should deserve grading (stuff you put time in and is not rewarded by an item above)**
+
+WaveLab toont live welk nummer er op je Spotify-account speelt, met de cover, en je kunt het nummer
+pauzeren of overslaan.
+
+- **Veilig aanmelden:** OAuth 2.0 met PKCE in je eigen browser. WaveLab ziet je wachtwoord nooit, heeft
+  geen client secret nodig en bewaart de tokens niet op schijf.
+- **Blijft werken:** een toegangstoken is maar een uur geldig en wordt vanzelf vernieuwd.
+- **Zuinig:** er is om de 5 seconden een aanvraag. Daartussen telt de voortgang zelf door. Vraagt Spotify
+  om te wachten (HTTP 429), dan doet WaveLab dat.
+- **Getest:** `SpotifyClientTest` speelt het hele verloop na met een nagemaakte Spotify-server, ook een
+  verlopen token, een geweigerde aanmelding en een account zonder toegang.
+
+De code staat in `src/spotify/` (gegevens ophalen) en `src/ui/NowPlayingWidget` (tonen).
+
+De app kan ook haar kleuren uit de cover halen. `themeFromCover()` telt welke tinten het sterkst
+aanwezig zijn, waarbij felle pixels zwaarder wegen dan zwart en wit, en maakt daar een thema van met een
+vaste helderheid. Zo blijven de balken en de tekst op elke cover leesbaar.
 
 ## Bugtickets
 
@@ -143,8 +198,10 @@ AudioVisual/
 │   ├── dsp/                 Fft, RingBuffer, SpectrumAnalyzer
 │   ├── effects/             Effect, GeometryEffect, BarsEffect, RadialEffect, EffectFactory, Color
 │   ├── settings/            AppSettings (instellingen in een tekstbestand)
-│   ├── spotify/             SpotifyClient, Track (gepland)
-│   └── ui/                  MainWindow, VisualizerWidget
+│   ├── spotify/             SpotifyClient, PlaybackState, Track
+│   ├── theme/               Theme, CoverTheme (kleuren uit een cover)
+│   └── ui/                  MainWindow, VisualizerWidget, NowPlayingWidget, ThemeControls, ThemeDialog
+├── resources/               logo (.svg als bron, .ico voor het programma, .png voor deze README)
 ├── tests/                   unit tests (Qt Test)
 └── third_party/miniaudio/   externe library (header-only)
 ```

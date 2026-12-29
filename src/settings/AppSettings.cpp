@@ -31,6 +31,46 @@ namespace wavelab {
         m_effectName = name;
     }
 
+    const std::string &AppSettings::spotifyClientId() const
+    {
+        return m_spotifyClientId;
+    }
+
+    void AppSettings::setSpotifyClientId(const std::string &clientId)
+    {
+        m_spotifyClientId = clientId;
+    }
+
+    const std::string &AppSettings::themeName() const
+    {
+        return m_themeName;
+    }
+
+    void AppSettings::setThemeName(const std::string &name)
+    {
+        m_themeName = name;
+    }
+
+    const std::vector<Theme> &AppSettings::customThemes() const
+    {
+        return m_customThemes;
+    }
+
+    void AppSettings::setCustomThemes(const std::vector<Theme> &themes)
+    {
+        m_customThemes = themes;
+    }
+
+    bool AppSettings::followCover() const
+    {
+        return m_followCover;
+    }
+
+    void AppSettings::setFollowCover(bool follow)
+    {
+        m_followCover = follow;
+    }
+
     int AppSettings::windowWidth() const
     {
         return m_windowWidth;
@@ -50,7 +90,7 @@ namespace wavelab {
     }
 
     // Vereiste 47: 47.useful usage of (modern) file-I/O
-    // load() en save() bewaren het gekozen effect en de venstergrootte in een tekstbestand, zodat
+    // load() en save() bewaren o.a. het gekozen effect, het thema en de venstergrootte in een tekstbestand, zodat
     // WaveLab opent zoals je het afsloot. std::ifstream/std::ofstream sluiten het bestand zelf in
     // hun destructor, ook als er halverwege een exception komt. std::filesystem controleert of het
     // bestand bestaat en maakt de map aan bij de eerste keer opslaan.
@@ -79,6 +119,14 @@ namespace wavelab {
                 const std::string value = line.substr(separator + 1);
                 if (key == "effect")
                     settings.setEffectName(value);
+                else if (key == "spotifyClientId")
+                    settings.setSpotifyClientId(value);
+                else if (key == "theme")
+                    settings.setThemeName(value);
+                else if (key == "customTheme")  // één regel per eigen thema
+                    settings.m_customThemes.push_back(Theme::fromString(value));
+                else if (key == "followCover")
+                    settings.setFollowCover(parseInt(value) != 0);
                 else if (key == "width")
                     width = parseInt(value);
                 else if (key == "height")
@@ -101,7 +149,12 @@ namespace wavelab {
         std::ofstream out(file, std::ios::trunc);
         out << "effect=" << m_effectName << '\n'
             << "width=" << m_windowWidth << '\n'
-            << "height=" << m_windowHeight << '\n';
+            << "height=" << m_windowHeight << '\n'
+            << "spotifyClientId=" << m_spotifyClientId << '\n'
+            << "theme=" << m_themeName << '\n'
+            << "followCover=" << (m_followCover ? 1 : 0) << '\n';
+        for (const Theme &theme : m_customThemes)
+            out << "customTheme=" << theme.toString() << '\n';
         out.flush();
         if (!out)
             throw std::runtime_error("Instellingen konden niet opgeslagen worden");
