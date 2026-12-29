@@ -29,6 +29,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace wavelab {
 
@@ -150,14 +151,23 @@ namespace wavelab {
     void MainWindow::loadSettings()
     {
         // Vereiste 48: 48.useful exception handling
-        // AppSettings::load() gooit een exception als het bestand beschadigd is (bv. "width=breed").
-        // Zonder catch zou WaveLab dan niet meer opstarten. Hier vangen we de fout op, houden we de
-        // standaardwaarden van m_settings en krijgt de gebruiker een melding in de statusbalk.
+        // AppSettings::load() gooit een exception als het bestand niet gelezen kan worden (bv. omdat een
+        // ander programma het vergrendelt). Zonder catch zou WaveLab dan niet opstarten. Hier vangen we
+        // de fout op, gebruiken we de standaardwaarden en krijgt de gebruiker een melding. Het bestand
+        // zelf kan nog in orde zijn, dus saveSettings() overschrijft het dan niet.
         try {
-            m_settings = AppSettings::load(settingsFile());
+            std::vector<std::string> problems;
+            m_settings = AppSettings::load(settingsFile(), &problems);
+            for (const std::string &problem : problems)
+                qWarning() << problem.c_str();
+            if (!problems.empty())
+                statusBar()->showMessage("Een deel van de instellingen was ongeldig en is overgeslagen.",
+                                         10000);
         } catch (const std::exception &error) {
+            m_settingsReadable = false;
             qWarning() << error.what();
-            statusBar()->showMessage("Instellingen niet geladen, standaardwaarden gebruikt.", 10000);
+            statusBar()->showMessage("Instellingen niet leesbaar. Wijzigingen worden nu niet bewaard.",
+                                     10000);
         }
         resize(m_settings.windowWidth(), m_settings.windowHeight());
         // Bestaat het bewaarde effect niet meer, dan blijft het eerste effect geselecteerd
@@ -175,6 +185,8 @@ namespace wavelab {
 
     void MainWindow::saveSettings()
     {
+        if (!m_settingsReadable)
+            return;
         try {
             const QSize size = isMaximized() ? normalGeometry().size() : this->size();
             // Eerst op een kopie: gaat er iets mis, dan blijft m_settings ongewijzigd

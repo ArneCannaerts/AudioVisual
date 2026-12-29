@@ -10,17 +10,21 @@
 namespace wavelab {
 
     // Controleert dat instellingen correct bewaard worden en dat een beschadigd bestand
-    // een nette fout geeft in plaats van een crash of onzinnige waarden.
+    // geen crash, onzinnige waarden of verlies van de andere instellingen geeft.
     class AppSettingsTest : public QObject
     {
         Q_OBJECT
     private slots:
         void missingFileGivesDefaults();
         void saveThenLoadRestoresValues();
-        void corruptFileThrows_data();
-        void corruptFileThrows();
+        void badLineIsSkipped_data();
+        void badLineIsSkipped();
+        void windowSizeIsLimited();
+        void unreadableFileThrows();
         void unknownKeysAreIgnored();
         void saveToInvalidLocationThrows();
+        void saveLeavesNoTemporaryFile();
+        void failedSaveKeepsOldFile();
 
     private:
         std::filesystem::path path(const char *name) const;
@@ -71,7 +75,7 @@ namespace wavelab {
         QVERIFY(loaded.followCover());
     }
 
-    void AppSettingsTest::corruptFileThrows_data()
+    void AppSettingsTest::badLineIsSkipped_data()
     {
         QTest::addColumn<QString>("content");
         QTest::newRow("geen =") << "effect Bars";
@@ -80,15 +84,39 @@ namespace wavelab {
         QTest::newRow("getal te groot voor int") << "width=99999999999999";
         QTest::newRow("thema zonder naam") << "customTheme=#000000,#000000,#000000,#000000,";
         QTest::newRow("thema met foute kleur") << "customTheme=#00000g,#000000,#000000,#000000,X";
-        QTest::newRow("venster te klein") << "width=5";
     }
 
-    void AppSettingsTest::corruptFileThrows()
+    // Ticket #6: de regels voor en na de foute regel moeten bewaard blijven
+    void AppSettingsTest::badLineIsSkipped()
     {
         QFETCH(QString, content);
         const std::filesystem::path file = path("corrupt.ini");
-        write(file, content.toStdString());
-        QVERIFY_THROWS_EXCEPTION(std::runtime_error, AppSettings::load(file));
+        write(file, "effect=Radial\n" + content.toStdString()
+                        + "\nheight=700\nspotifyClientId=mijn-id\n"
+                          "customTheme=#101010,#202020,#303030,#404040,Eigen\n");
+        std::vector<std::string> problems;
+        const AppSettings settings = AppSettings::load(file, &problems);
+        QCOMPARE(problems.size(), std::size_t(1));
+        QCOMPARE(settings.effectName(), std::string("Radial"));
+        QCOMPARE(settings.windowWidth(), 1000);  // de standaardwaarde
+        QCOMPARE(settings.windowHeight(), 700);
+        QCOMPARE(settings.spotifyClientId(), std::string("mijn-id"));
+        QCOMPARE(settings.customThemes().size(), std::size_t(1));
+    }
+
+    void AppSettingsTest::windowSizeIsLimited()
+    {
+        AppSettings settings;
+        settings.setWindowSize(5, 20000);
+        QCOMPARE(settings.windowWidth(), 200);
+        QCOMPARE(settings.windowHeight(), 10000);
+    }
+
+    void AppSettingsTest::unreadableFileThrows()
+    {
+        const std::filesystem::path folder = path("map.ini");  // een map kan je niet als bestand lezen
+        std::filesystem::create_directory(folder);
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, AppSettings::load(folder));
     }
 
     void AppSettingsTest::unknownKeysAreIgnored()
@@ -103,6 +131,30 @@ namespace wavelab {
         const std::filesystem::path blocker = path("bestand");
         write(blocker, "x");  // een bestand kan geen map zijn
         QVERIFY_THROWS_EXCEPTION(std::runtime_error, AppSettings().save(blocker / "settings.ini"));
+    }
+
+    void AppSettingsTest::saveLeavesNoTemporaryFile()
+    {
+        const std::filesystem::path file = path("netjes.ini");
+        AppSettings settings;
+        settings.save(file);
+        settings.setEffectName("Radial");
+        settings.save(file);  // vervangt het bestaande bestand
+        QCOMPARE(AppSettings::load(file).effectName(), std::string("Radial"));
+        QVERIFY(!std::filesystem::exists(path("netjes.ini.tmp")));
+    }
+
+    void AppSettingsTest::failedSaveKeepsOldFile()
+    {
+        const std::filesystem::path file = path("veilig.ini");
+        AppSettings settings;
+        settings.setSpotifyClientId("mijn-id");
+        settings.save(file);
+
+        std::filesystem::create_directory(path("veilig.ini.tmp"));  // nu mislukt het schrijven
+        settings.setSpotifyClientId("nieuw");
+        QVERIFY_THROWS_EXCEPTION(std::runtime_error, settings.save(file));
+        QCOMPARE(AppSettings::load(file).spotifyClientId(), std::string("mijn-id"));
     }
 
 }
