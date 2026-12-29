@@ -59,3 +59,10 @@ qt_add_executable(ThemeTest tests/ThemeTest.cpp
 target_include_directories(ThemeTest PRIVATE src)
 target_link_libraries(ThemeTest PRIVATE Qt6::Gui Qt6::Test)
 add_test(NAME ThemeTest COMMAND ThemeTest)
+
+# Test het volledige venster, dus met alle bronbestanden
+qt_add_executable(MainWindowTest tests/MainWindowTest.cpp ${SOURCES})
+target_include_directories(MainWindowTest PRIVATE src third_party/miniaudio)
+target_link_libraries(MainWindowTest PRIVATE
+    Qt6::Widgets Qt6::OpenGLWidgets Qt6::Network Qt6::NetworkAuth Qt6::Test)
+add_test(NAME MainWindowTest COMMAND MainWindowTest)
