@@ -12,6 +12,10 @@ namespace wavelab {
     {
         Q_OBJECT
     public:
+        // Vereiste 30: 30.default values in function definition
+        // 2048 samples en 32 banden zijn een goed evenwicht tussen snelheid en detail, dus
+        // SpectrumAnalyzer() werkt meteen. Een andere grootte blijft mogelijk, bv.
+        // SpectrumAnalyzer(4096, 64).
         explicit SpectrumAnalyzer(int fftSize = 2048, int bandCount = 32,
                                   QObject *parent = nullptr);
 
@@ -20,6 +24,10 @@ namespace wavelab {
         void reset();
 
         // Pure berekening: één frame samples -> banden. Publiek zodat je het kunt testen.
+        // Vereiste 29: 29.useful member function
+        // computeBands() zet een blok samples om naar banden, met het venster en de sample rate van
+        // dit object. De functie is const en verstuurt geen signals, zodat SpectrumAnalyzerTest ze
+        // los kan testen.
         QList<float> computeBands(const std::vector<float> &frame) const;
 
     public slots:
@@ -42,6 +50,10 @@ namespace wavelab {
         RingBuffer<float> m_buffer;    // de laatste fftSize samples
         std::vector<float> m_frame;    // m_buffer in chronologische volgorde, telkens hergebruikt
         std::vector<float> m_window;   // Hann-venster
+        // Vereiste 31: 31.useful member variabel
+        // m_smoothed onthoudt de vorige hoogte van elke balk. addSamples() laat ze daarmee traag
+        // zakken (85% per stap) in plaats van te flikkeren. Een lokale variabele zou na elke oproep
+        // verdwijnen.
         QList<float> m_smoothed;
     };
 

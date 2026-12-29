@@ -1,3 +1,7 @@
+// Vereiste 13: 13.correct protections (for header files)
+// Elke header in src/ begint met #pragma once. Deze header wordt o.a. gebruikt door LoopbackCapture.h
+// en MainWindow.cpp; zonder beveiliging kan een klasse twee keer in hetzelfde .cpp-bestand
+// terechtkomen en stopt de compiler met "redefinition of class".
 #pragma once
 #include <QObject>
 #include <QList>

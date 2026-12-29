@@ -8,6 +8,10 @@ namespace wavelab {
     {
     public:
         Track() = default;
+        // Vereiste 22: 22.at least 2 parameterized constructors
+        // Deze constructor maakt een track meteen volledig aan, zodat er geen half ingevuld nummer
+        // bestaat en er geen setters nodig zijn. Andere: SpectrumAnalyzer(fftSize, bandCount) en
+        // Color(r, g, b).
         Track(QString title, QString artist, QString album, QUrl coverUrl, QUrl spotifyUrl,
               int durationMs);
 

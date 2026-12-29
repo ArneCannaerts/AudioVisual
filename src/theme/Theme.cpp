@@ -44,6 +44,11 @@ namespace wavelab {
         return toHex(background) + ',' + toHex(base) + ',' + toHex(low) + ',' + toHex(high) + ',' + name;
     }
 
+    // Vereiste 44: 44.useful string class usage (c++ functionality)
+    // Een thema wordt als één std::string bewaard. fromString() knipt die met substr() in stukken en
+    // parseColor() controleert elke kleur met find_first_not_of() en std::stoul(). std::string regelt
+    // zelf het geheugen en kent zijn lengte, dus een te korte regel geeft een nette fout en geen
+    // crash.
     Theme Theme::fromString(const std::string &text)
     {
         if (text.size() <= kNamePosition)

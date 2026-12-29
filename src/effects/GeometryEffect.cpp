@@ -29,6 +29,11 @@ namespace wavelab {
         )";
     }
 
+    // Vereiste 57: 57.usage of OpenGL or other 3D engine
+    // De effecten worden door de videokaart getekend met OpenGL 3.3 en eigen shaders (hierboven in
+    // GLSL). initialize() compileert de shaders en legt in een VAO vast hoe een vertex in het
+    // geheugen zit. render() stuurt bij elk beeld de nieuwe driehoeken naar een VBO en tekent ze met
+    // glDrawArrays().
     void GeometryEffect::initialize()
     {
         if (!m_program.addShaderFromSourceCode(QOpenGLShader::Vertex, kVertexShader)

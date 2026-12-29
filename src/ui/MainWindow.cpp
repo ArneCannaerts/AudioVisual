@@ -41,6 +41,10 @@ namespace wavelab {
         }
     }
 
+    // Vereiste 41: 41.dynamic memory allocation (new)
+    // De widgets en m_capture worden met new op de heap gemaakt, want ze moeten blijven bestaan nadat
+    // deze constructor klaar is. Ze krijgen 'this' als parent, zodat Qt ze samen met het venster
+    // verwijdert. m_analyzer heeft geen parent en wordt zelf verwijderd (zie vereiste 42).
     MainWindow::MainWindow(QWidget *parent)
         : QMainWindow(parent), m_visualizer(new VisualizerWidget(this)),
           m_capture(new LoopbackCapture(this)), m_analyzer(new SpectrumAnalyzer(2048, 32)),
@@ -63,6 +67,11 @@ namespace wavelab {
         m_levelBar->setRange(0,100);
         m_levelBar->setTextVisible(false);
 
+        // Vereiste 56: 56.meaningful usage of a GUI (not just a screen that shows some text and a textfield)
+        // Met de GUI bedien je het hele programma: capture starten, live van effect wisselen, een
+        // thema kiezen of maken, en Spotify volgen en bedienen. Het venster toont een OpenGL-animatie
+        // op de muziek, een volumemeter en het huidige nummer met cover. De layouts passen alles aan
+        // de venstergrootte aan.
         auto *central = new QWidget(this);
         auto *layout = new QVBoxLayout(central);
         layout->addWidget(m_visualizer, 1);
@@ -77,6 +86,10 @@ namespace wavelab {
         layout->addWidget(m_themeControls);
         setCentralWidget(central);
 
+        // Vereiste 52: 52.useful usage of signals/slots
+        // De onderdelen kennen elkaar niet, enkel MainWindow verbindt ze. samplesReady() gaat bv.
+        // naar de volumemeter en naar de FFT, zonder dat LoopbackCapture weet wie er luistert. De
+        // signals werken ook veilig tussen threads (zie vereiste 50).
         connect(m_toggleButton, &QPushButton::clicked, this, &MainWindow::toggleCapture);
         connect(m_effectBox, &QComboBox::currentTextChanged, this, &MainWindow::onEffectChanged);
         connect(m_capture, &AudioCapture::samplesReady, this, &MainWindow::onSamples);
@@ -108,7 +121,8 @@ namespace wavelab {
         // De FFT-analyse draait in een eigen thread, zodat het rekenwerk (~94 FFT's per seconde) de
         // GUI-thread niet belast en de knoppen en de animatie vlot blijven. Omdat m_analyzer in
         // m_analysisThread leeft, zet Qt samplesReady en bandsReady automatisch in de wachtrij van de
-        // ontvangende thread. Beide threads raken zo nooit tegelijk dezelfde data aan (geen mutex nodig).
+        // ontvangende thread. Beide threads raken zo nooit tegelijk dezelfde data aan (geen mutex
+        // nodig).
         m_analyzer->moveToThread(&m_analysisThread);
         m_analysisThread.start();
     }
@@ -211,6 +225,11 @@ namespace wavelab {
         m_levelBar->setValue(static_cast<int>(m_level));
     }
 
+    // Vereiste 27: 27.useful proven (dynamic) polymorphism
+    // m_effects.create() geeft altijd een unique_ptr<Effect> terug, maar het object erachter is een
+    // BarsEffect of een RadialEffect. Welk van de twee staat pas vast als de gebruiker kiest, dus
+    // tijdens het draaien. Bewijs: wissel in de combobox en dezelfde oproep m_effect->render() in
+    // VisualizerWidget::paintGL() tekent iets anders.
     void MainWindow::onEffectChanged(const QString &name){
         if (auto effect = m_effects.create(name))
             m_visualizer->setEffect(std::move(effect));
