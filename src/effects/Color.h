@@ -11,8 +11,8 @@ namespace wavelab {
         Color(std::uint8_t r, std::uint8_t g, std::uint8_t b) : m_r(r), m_g(g), m_b(b) {}
 
         // Vereiste 26: 26.constructor forwarding
-        // Deze constructor aanvaardt een hexadecimale kleurcode zoals in een kleurkiezer (0x1A338C). Hij
-        // splitst de code in drie bytes en geeft die door aan de constructor hierboven, zodat de
+        // Deze constructor aanvaardt een hexadecimale kleurcode zoals in een kleurkiezer (0x1A338C).
+        // Hij splitst de code in drie bytes en geeft die door aan de constructor hierboven, zodat de
         // members maar op één plaats ingevuld worden.
         explicit Color(std::uint32_t hex)
             : Color(static_cast<std::uint8_t>(hex >> 16), static_cast<std::uint8_t>(hex >> 8),
@@ -53,10 +53,10 @@ namespace wavelab {
     };
 
     // Vereiste 33: 33.correct usage of inline function
-    // mix() staat in een header die door meerdere .cpp-bestanden gebruikt wordt. Zonder inline zou elk
-    // daarvan een eigen definitie krijgen en geeft de linker "multiple definition". De functie is kort en
-    // wordt per balk en per spaak opgeroepen, dus de compiler kan de oproep ook echt wegwerken.
-    // t = 0 geeft 'from', t = 1 geeft 'to'; waarden daarbuiten worden begrensd.
+    // mix() staat in een header die door meerdere .cpp-bestanden gebruikt wordt. Zonder inline zou
+    // elk daarvan een eigen definitie krijgen en geeft de linker "multiple definition". De functie is
+    // kort en wordt per balk en per spaak opgeroepen, dus de compiler kan de oproep ook echt
+    // wegwerken. t = 0 geeft 'from', t = 1 geeft 'to'; waarden daarbuiten worden begrensd.
     inline Color mix(const Color &from, const Color &to, float t)
     {
         const float amount = std::clamp(t, 0.0f, 1.0f);

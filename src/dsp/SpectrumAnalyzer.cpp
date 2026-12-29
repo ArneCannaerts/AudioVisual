@@ -15,6 +15,10 @@ namespace wavelab {
         constexpr float kDecay = 0.85f;       // valsnelheid van de balken
     }
 
+    // Vereiste 25: 25.member initialization in constructors (the stuff behind a colon)
+    // De members krijgen hun waarde achter de dubbelpunt, dus voor de body start. Voor m_buffer is
+    // dat verplicht: RingBuffer heeft geen default constructor. Voor de vectors vermijdt het dat ze
+    // eerst leeg aangemaakt en daarna opnieuw gevuld worden.
     SpectrumAnalyzer::SpectrumAnalyzer(int fftSize, int bandCount, QObject *parent)
         : QObject(parent), m_fftSize(fftSize), m_bandCount(bandCount),
           m_hopSize(fftSize / 4), m_buffer(static_cast<std::size_t>(fftSize)),

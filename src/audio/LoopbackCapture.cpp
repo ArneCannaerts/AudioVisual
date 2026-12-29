@@ -10,6 +10,11 @@ namespace wavelab {
     {
     }
 
+    // Vereiste 24: 24.at least 2 destructors
+    // Deze destructor stopt het audioapparaat. Anders zou miniaudio de callback blijven oproepen met
+    // een pointer naar een object dat niet meer bestaat. De tweede is ~VisualizerWidget()
+    // (OpenGL-resources vrijgeven terwijl de context actief is), de derde ~MainWindow() (de
+    // analysethread stoppen).
     LoopbackCapture::~LoopbackCapture()
     {
         stop();
@@ -20,11 +25,21 @@ namespace wavelab {
         if (m_running)
             return true;
 
+        // Vereiste 58: 58.useful (non trivial) usage of an external library (not Qt)
+        // miniaudio (third_party/miniaudio) neemt via WASAPI-loopback het geluid op dat Windows
+        // afspeelt. Qt heeft daar geen kant-en-klare klasse voor. De library levert ruwe
+        // stereosamples op een eigen audiothread; dataCallback() maakt er mono van en geeft ze door
+        // aan de FFT.
         ma_device_config config = ma_device_config_init(ma_device_type_loopback);
         config.capture.format = ma_format_f32;
         config.capture.channels = 2;
         config.sampleRate = 0;
         config.dataCallback = &LoopbackCapture::dataCallback;
+        // Vereiste 28: 28.useful usage of "this" (if the code does not work without it)
+        // miniaudio is een C-library en kan enkel een statische functie oproepen, die geen object
+        // kent. Daarom geven we 'this' mee; dataCallback() haalt het terug uit pUserData en weet zo
+        // welk object de samples moet doorgeven. Zonder 'this' kan de callback samplesReady() niet
+        // versturen.
         config.pUserData = this;
 
         m_device = std::make_unique<ma_device>();

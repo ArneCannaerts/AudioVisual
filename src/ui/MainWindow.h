@@ -11,6 +11,10 @@ class QComboBox;
 class QProgressBar;
 class QPushButton;
 
+// Vereiste 36: 36.everything in one or more self-made useful namespace(s)
+// Alle eigen klassen en functies staan in de namespace wavelab, ook de unit tests; enkel main() moet er
+// van C++ buiten blijven. Algemene namen zoals Color, Track en Theme kunnen zo niet botsen met Qt,
+// miniaudio of Windows. Hulpfuncties voor één bestand staan in een anonieme namespace.
 namespace wavelab {
 
     class VisualizerWidget;
@@ -47,9 +51,9 @@ namespace wavelab {
         // MainWindow is opgebouwd uit de onderdelen van de app: een audiobron (m_capture), de
         // FFT-analyse (m_analyzer), het OpenGL-scherm (m_visualizer), de effectfabriek (m_effects)
         // en de koppeling met Spotify (m_spotify, getoond door m_nowPlaying).
-        // MainWindow maakt ze aan in zijn constructor en bezit ze: m_visualizer, m_capture, m_spotify en
-        // m_nowPlaying krijgen 'this' als parent en worden door Qt verwijderd, m_analyzer draait in een eigen thread en
-        // wordt in de destructor van MainWindow verwijderd, m_effects is een gewone member.
+        // MainWindow maakt ze aan in zijn constructor en bezit ze: m_visualizer, m_capture, m_spotify
+        // en m_nowPlaying krijgen 'this' als parent en worden door Qt verwijderd, m_analyzer draait in
+        // een eigen thread en wordt in de destructor verwijderd, m_effects is een gewone member.
         // Elk onderdeel doet één taak; MainWindow verbindt ze enkel met signals/slots.
         VisualizerWidget *m_visualizer;
         AudioCapture *m_capture;

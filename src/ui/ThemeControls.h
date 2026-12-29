@@ -22,6 +22,11 @@ namespace wavelab {
     public:
         explicit ThemeControls(QWidget *parent = nullptr);
 
+        // Vereiste 39: 39.at least 4 useful const references for functions
+        // restore(), setCover(), activate() en fillBox() krijgen hun parameter als const referentie:
+        // er wordt niets gekopieerd en de functie kan het origineel niet wijzigen. Ook activeTheme()
+        // en selectedTheme() geven een const referentie terug, zodat de oproeper het thema kan lezen
+        // zonder kopie.
         void restore(const AppSettings &settings);
         void store(AppSettings &settings) const;
 

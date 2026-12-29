@@ -90,10 +90,10 @@ namespace wavelab {
     }
 
     // Vereiste 47: 47.useful usage of (modern) file-I/O
-    // load() en save() bewaren o.a. het gekozen effect, het thema en de venstergrootte in een tekstbestand, zodat
-    // WaveLab opent zoals je het afsloot. std::ifstream/std::ofstream sluiten het bestand zelf in
-    // hun destructor, ook als er halverwege een exception komt. std::filesystem controleert of het
-    // bestand bestaat en maakt de map aan bij de eerste keer opslaan.
+    // load() en save() bewaren o.a. het gekozen effect, het thema en de venstergrootte in een
+    // tekstbestand, zodat WaveLab opent zoals je het afsloot. std::ifstream/std::ofstream sluiten het
+    // bestand zelf in hun destructor, ook als er halverwege een exception komt. std::filesystem
+    // controleert of het bestand bestaat en maakt de map aan bij de eerste keer opslaan.
     AppSettings AppSettings::load(const std::filesystem::path &file)
     {
         AppSettings settings;
